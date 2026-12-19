@@ -1,0 +1,8 @@
+MeshQuest.cpp
+MeshQuest.h
+MeshQuestConfig.h
+MeshQuestText.h
+Compose.h
+BanditCamp.h
+t_*
+out/

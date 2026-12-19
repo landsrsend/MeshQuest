@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#16181c">
+<title>MeshQuest Mirror</title>
+<style>
+  :root { --oled: #e8f4ff; --case: #23262c; --case2: #1a1c21; --key: #343841; --keytop: #40454f; --text: #c9ced8; --dim: #7d8594; --accent: #7cc4ff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #101114; color: var(--text);
+    font: 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column; align-items: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .device { width: min(100vw, 480px); min-height: 100%; padding: calc(env(safe-area-inset-top) + 12px) 18px 18px;
+    background: linear-gradient(180deg, var(--case), var(--case2)); display: flex; flex-direction: column; gap: 14px; }
+  header { display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 15px; font-weight: 600; letter-spacing: .04em; margin: 0; flex: 1; color: var(--dim); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #555b66; box-shadow: 0 0 0 2px #0003; }
+  .dot.on { background: #58d68d; box-shadow: 0 0 8px #58d68daa; }
+  .dot.busy { background: #f0b84a; }
+  .bezel { background: #0b0c0e; border-radius: 14px; padding: 14px; box-shadow: inset 0 2px 10px #000c, 0 1px 0 #ffffff10; position: relative; }
+  canvas { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; image-rendering: crisp-edges; background: #000; border-radius: 3px; }
+  .overlay { position: absolute; inset: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    text-align: center; padding: 20px; color: var(--dim); font-size: 14px; }
+  .overlay.hidden { display: none; }
+  .status { min-height: 20px; font-size: 13px; color: var(--dim); text-align: center; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  .pill { background: var(--key); padding: 9px 16px; border-radius: 999px; font-size: 14px; color: var(--text); box-shadow: 0 2px 0 #0007; }
+  .pill.primary { background: var(--accent); color: #0b1a26; font-weight: 600; }
+  .pill:active { transform: translateY(1px); box-shadow: 0 1px 0 #0007; }
+  .controls { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; margin-top: 4px; }
+  .dpad { position: relative; width: min(46vw, 200px); aspect-ratio: 1; justify-self: center; }
+  .dpad button { position: absolute; width: 34%; height: 34%; background: var(--keytop); box-shadow: 0 3px 0 #0008; display: flex; align-items: center; justify-content: center; color: var(--dim); }
+  .dpad button svg { width: 42%; height: 42%; fill: currentColor; }
+  .dpad .u { left: 33%; top: 0; border-radius: 8px 8px 2px 2px; }
+  .dpad .d { left: 33%; bottom: 0; border-radius: 2px 2px 8px 8px; }
+  .dpad .l { left: 0; top: 33%; border-radius: 8px 2px 2px 8px; }
+  .dpad .r { right: 0; top: 33%; border-radius: 2px 8px 8px 2px; }
+  .dpad .hub { position: absolute; left: 33%; top: 33%; width: 34%; height: 34%; background: var(--keytop); }
+  .ab { display: flex; align-items: flex-start; gap: 16px; justify-self: center; transform: rotate(-18deg); }
+  .round { width: min(19vw, 78px); height: min(19vw, 78px); flex: none; border-radius: 50%; background: #8e3b4a; box-shadow: 0 4px 0 #0009; color: #f5dde2;
+    font-weight: 700; font-size: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+  .round small { font-size: 10px; font-weight: 500; opacity: .8; letter-spacing: .05em; }
+  .round.back { background: #3d4a66; color: #dde5f5; margin-top: 34px; }
+  .pressed, .dpad button:active, .round:active { filter: brightness(1.35); transform: translateY(2px); box-shadow: 0 1px 0 #0009 !important; }
+  .round.held { background: #c25a6c; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; }
+  .tools .pill { font-size: 13px; padding: 7px 12px; }
+  details { color: var(--dim); font-size: 13px; }
+  details summary { cursor: pointer; text-align: center; }
+  details p, details li { margin: 6px 0; }
+  .swatches { display: inline-flex; gap: 6px; vertical-align: middle; }
+  .sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #0000; }
+  .sw.sel { border-color: #fff; }
+  @media (orientation: landscape) and (max-height: 560px) {
+    .device { width: 100vw; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto 1fr auto; align-items: center; column-gap: 18px; padding: 10px 18px; }
+    header { grid-column: 1 / -1; }
+    .bezel { grid-column: 2; grid-row: 2; width: min(62vh, 420px); padding: 10px; }
+    .overlay { inset: 10px; }
+    .controls { display: contents; }
+    .dpad { grid-column: 1; grid-row: 2; width: min(40vh, 190px); }
+    .ab { grid-column: 3; grid-row: 2; }
+    .status { grid-column: 2; grid-row: 3; }
+    .tools, details { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="device">
+  <header>
+    <span class="dot" id="dot"></span>
+    <h1 id="title">MESHQUEST MIRROR</h1>
+    <button class="pill" id="fsBtn" aria-label="Full screen">Full screen</button>
+    <button class="pill" id="connectBtn">Connect</button>
+  </header>
+
+  <div class="bezel">
+    <canvas id="screen" width="128" height="128"></canvas>
+    <div class="overlay" id="overlay">
+      <div id="overlayText">Tap Connect and pick your node.</div>
+      <button class="pill primary" id="bigConnect">Connect</button>
+    </div>
+  </div>
+
+  <div class="status" id="status">Not connected</div>
+
+  <div class="controls">
+    <div class="dpad">
+      <div class="hub"></div>
+      <button class="u" data-key="U" aria-label="Up"><svg viewBox="0 0 10 10"><path d="M5 2 9 8H1z"/></svg></button>
+      <button class="d" data-key="D" aria-label="Down"><svg viewBox="0 0 10 10"><path d="M5 8 1 2h8z"/></svg></button>
+      <button class="l" data-key="L" aria-label="Left"><svg viewBox="0 0 10 10"><path d="M2 5 8 1v8z"/></svg></button>
+      <button class="r" data-key="R" aria-label="Right"><svg viewBox="0 0 10 10"><path d="M8 5 2 9V1z"/></svg></button>
+    </div>
+    <div class="ab">
+      <button class="round back" data-key="B" aria-label="Back">B<small>BACK</small></button>
+      <button class="round" id="okBtn" aria-label="OK">A<small>OK · HOLD</small></button>
+    </div>
+  </div>
+
+  <div class="tools">
+    <button class="pill" id="shotBtn">Save screenshot</button>
+    <span class="pill">Colour <span class="swatches" id="swatches"></span></span>
+  </div>
+
+  <details>
+    <summary>How this works</summary>
+    <ul>
+      <li>Your node sends its screen to this page over Bluetooth, and the buttons here press its buttons. The node's own screen can stay off.</li>
+      <li>Close the MeshCore app first. The node takes one Bluetooth connection at a time.</li>
+      <li>The first time, the phone asks for the node's Bluetooth PIN. It's the same PIN the MeshCore app uses.</li>
+      <li>A: tap for OK. Hold it for a long press, like holding the center of the d-pad.</li>
+      <li>On a keyboard: arrow keys, Enter = OK, Shift+Enter = hold OK, Esc or Backspace = Back.</li>
+      <li>Turn the phone sideways for a bigger screen.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+"use strict";
+const SVC   = "6d710000-6d69-7272-6f72-4d6573685100";
+const FRAME = "6d710001-6d69-7272-6f72-4d6573685100";
+const KEYS  = "6d710002-6d69-7272-6f72-4d6573685100";
+const HOLD_MS = 600, REPEAT_DELAY = 420, REPEAT_EVERY = 130;
+const COLOURS = { White: "#e8f4ff", Blue: "#5ec8ff", Amber: "#ffb340", Green: "#7dff8a" };
+
+const $ = id => document.getElementById(id);
+const canvas = $("screen"), ctx = canvas.getContext("2d");
+const img = ctx.createImageData(128, 128);
+const fb = new Uint8Array(2048);
+let colour = [232, 244, 255];
+let device = null, keyChar = null, connected = false, wantConnected = false;
+let drawPending = false, wakeLock = null, frames = 0, lastFpsAt = performance.now();
+
+// ---------- drawing ----------
+function draw() {
+  drawPending = false;
+  const d = img.data;
+  for (let y = 0; y < 128; y++) {
+    for (let x = 0; x < 128; x++) {
+      const on = (fb[y * 16 + (x >> 3)] >> (7 - (x & 7))) & 1;
+      const i = (y * 128 + x) * 4;
+      if (on) { d[i] = colour[0]; d[i + 1] = colour[1]; d[i + 2] = colour[2]; }
+      else { d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; }
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function scheduleDraw() { if (!drawPending) { drawPending = true; requestAnimationFrame(draw); } }
+
+function onFrame(ev) {
+  const v = ev.target.value;
+  if (v.byteLength < 3) return;
+  const off = v.getUint8(0) | (v.getUint8(1) << 8);
+  for (let i = 2; i < v.byteLength && off + i - 2 < 2048; i++) fb[off + i - 2] = v.getUint8(i);
+  frames++;
+  scheduleDraw();
+}
+
+// ---------- connection ----------
+function setState(text, state) {
+  $("status").textContent = text;
+  $("dot").className = "dot" + (state === "on" ? " on" : state === "busy" ? " busy" : "");
+  $("connectBtn").textContent = connected ? "Disconnect" : "Connect";
+  $("overlay").classList.toggle("hidden", connected);
+}
+
+async function connect() {
+  if (!navigator.bluetooth) {
+    setState("This browser can't use Bluetooth. Use Chrome on Android, opened from an https:// address.", "");
+    $("overlayText").textContent = "Bluetooth isn't available here. Open this page in Chrome on Android, from an https:// address.";
+    return;
+  }
+  try {
+    setState("Pick your node…", "busy");
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: "MeshCore" }, { services: [SVC] }],
+      optionalServices: [SVC]
+    });
+    device.addEventListener("gattserverdisconnected", onDisconnected);
+    wantConnected = true;
+    await attach();
+  } catch (e) {
+    if (e && e.name === "NotFoundError") setState("No node picked", "");
+    else setState("Couldn't connect: " + (e && e.message ? e.message : e), "");
+  }
+}
+
+async function attach() {
+  setState("Connecting to " + (device.name || "node") + "…", "busy");
+  const server = await device.gatt.connect();
+  const svc = await server.getPrimaryService(SVC).catch(e => {
+    throw new Error("the screen mirror wasn't found (" + (e && e.message ? e.message : e) + "). If the node has the mirror firmware, the phone may remember its old Bluetooth layout: in Android Bluetooth settings, tap the gear next to the node, Forget / Unpair, then connect again and enter the PIN.");
+  });
+  const frameChar = await svc.getCharacteristic(FRAME);
+  keyChar = await svc.getCharacteristic(KEYS);
+  frameChar.addEventListener("characteristicvaluechanged", onFrame);
+  setState("Pairing… enter the node's PIN if the phone asks", "busy");
+  await frameChar.startNotifications();     // this is what asks for the PIN the first time
+  connected = true;
+  $("title").textContent = (device.name || "MESHQUEST").toUpperCase();
+  setState("Connected", "on");
+  keepScreenOn();
+}
+
+function onDisconnected() {
+  connected = false; keyChar = null;
+  if (!wantConnected) { setState("Disconnected", ""); return; }
+  reconnect(1);
+}
+async function reconnect(attempt) {
+  if (!wantConnected || connected) return;
+  setState("Connection lost, retrying (" + attempt + ")…", "busy");
+  try { await attach(); }
+  catch (e) {
+    if (attempt < 6) setTimeout(() => reconnect(attempt + 1), 1500 * attempt);
+    else { wantConnected = false; setState("Lost the node. Tap Connect to try again.", ""); }
+  }
+}
+function disconnect() {
+  wantConnected = false;
+  if (device && device.gatt.connected) device.gatt.disconnect();
+  connected = false; setState("Disconnected", "");
+}
+
+async function keepScreenOn() {
+  try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => wakeLock = null); } } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && connected) keepScreenOn(); });
+
+// ---------- keys ----------
+let sending = Promise.resolve();
+function send(k) {
+  if (!keyChar) return;
+  if (navigator.vibrate) navigator.vibrate(12);
+  const data = new Uint8Array([k.charCodeAt(0)]);
+  sending = sending.then(() =>
+    (keyChar.writeValueWithoutResponse ? keyChar.writeValueWithoutResponse(data) : keyChar.writeValue(data))
+  ).catch(() => {});
+}
+
+// d-pad and Back: tap sends once, holding repeats (handy on the keyboard screen)
+document.querySelectorAll("[data-key]").forEach(btn => {
+  let delay = null, rep = null;
+  const stop = () => { clearTimeout(delay); clearInterval(rep); delay = rep = null; btn.classList.remove("pressed"); };
+  btn.addEventListener("pointerdown", e => {
+    e.preventDefault(); btn.setPointerCapture(e.pointerId); btn.classList.add("pressed");
+    const k = btn.dataset.key; send(k);
+    if (k !== "B") delay = setTimeout(() => { rep = setInterval(() => send(k), REPEAT_EVERY); }, REPEAT_DELAY);
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => btn.addEventListener(t, stop));
+  btn.addEventListener("contextmenu", e => e.preventDefault());
+});
+
+// A: tap = OK, hold = long press
+(() => {
+  const btn = $("okBtn"); let timer = null, fired = false;
+  btn.addEventListener("pointerdown", e => {
+    e.preventDefault(); btn.setPointerCapture(e.pointerId); btn.classList.add("pressed"); fired = false;
+    timer = setTimeout(() => { fired = true; btn.classList.add("held"); send("H"); }, HOLD_MS);
+  });
+  const end = sendTap => { clearTimeout(timer); timer = null; if (sendTap && !fired) send("E"); btn.classList.remove("pressed", "held"); };
+  btn.addEventListener("pointerup", () => end(true));
+  btn.addEventListener("pointercancel", () => end(false));
+  btn.addEventListener("contextmenu", e => e.preventDefault());
+})();
+
+document.addEventListener("keydown", e => {
+  const map = { ArrowUp: "U", ArrowDown: "D", ArrowLeft: "L", ArrowRight: "R", Escape: "B", Backspace: "B" };
+  let k = map[e.key];
+  if (e.key === "Enter") k = e.shiftKey ? "H" : "E";
+  if (k) { e.preventDefault(); send(k); }
+});
+
+// ---------- tools ----------
+$("connectBtn").onclick = () => connected || wantConnected ? disconnect() : connect();
+$("bigConnect").onclick = connect;
+
+$("shotBtn").onclick = () => {
+  const big = document.createElement("canvas"); big.width = big.height = 512;
+  const g = big.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(canvas, 0, 0, 512, 512);
+  const a = document.createElement("a");
+  a.download = "meshquest-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".png";
+  a.href = big.toDataURL("image/png"); a.click();
+};
+$("fsBtn").onclick = async () => {
+  try {
+    if (document.fullscreenElement) { try { screen.orientation.unlock(); } catch (e) {} await document.exitFullscreen(); }
+    else { await document.documentElement.requestFullscreen(); try { await screen.orientation.lock("landscape"); } catch (e) {} }
+  } catch (e) {}
+};
+document.addEventListener("fullscreenchange", () => {
+  $("fsBtn").textContent = document.fullscreenElement ? "Exit full screen" : "Full screen";
+});
+
+function pickColour(name) {
+  const hex = COLOURS[name];
+  colour = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  document.querySelectorAll(".sw").forEach(s => s.classList.toggle("sel", s.title === name));
+  try { localStorage.setItem("mqMirrorColour", name); } catch (e) {}
+  draw();
+}
+for (const [name, hex] of Object.entries(COLOURS)) {
+  const s = document.createElement("button"); s.className = "sw"; s.title = name; s.style.background = hex;
+  s.onclick = () => pickColour(name); $("swatches").appendChild(s);
+}
+let saved = "White"; try { saved = localStorage.getItem("mqMirrorColour") || "White"; } catch (e) {}
+pickColour(COLOURS[saved] ? saved : "White");
+
+// frame rate shown while connected
+setInterval(() => {
+  const now = performance.now();
+  if (connected) setState("Connected · " + Math.round(frames * 1000 / (now - lastFpsAt)) + " updates/s", "on");
+  frames = 0; lastFpsAt = now;
+}, 2000);
+
+if (!navigator.bluetooth) $("overlayText").textContent = "Bluetooth isn't available in this browser. Open this page in Chrome on Android, from an https:// address.";
+</script>
+</body>
+</html>

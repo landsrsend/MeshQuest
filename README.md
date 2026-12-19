@@ -26,7 +26,12 @@ MeshCore companion, with Bluetooth to the phone app, while the game runs on its 
 - **Tools:** a coverage map, a Scrying Orb (fox hunt with a compass), a power saver, a journal, and backup over USB.
 - **Messages on the device:** an on-screen keyboard and quick replies, an inbox, and chat views for channels
   (like Public) and room servers, with timestamps.
-- **Screen mirror** for your phone over Bluetooth (`tools/meshquest/MeshQuest-Mirror.html`).
+- **Screen mirror** for your phone over Bluetooth, at **https://landsrsend.github.io/MeshQuest/**.
+
+## Web tools
+
+**https://landsrsend.github.io/MeshQuest/** has the screen mirror (Chrome on Android) and the backup and restore page
+(Chrome or Edge on a computer).
 
 ## Get it on your device
 
@@ -49,7 +54,8 @@ folder, to an AI assistant such as Claude and get a working port.
 | `src/helpers/ui/companion-new/Compose.h` | Keyboard, inbox, and channel and room chats |
 | `src/helpers/ui/companion-new/UITask.*` | The companion UI that hosts it all |
 | `variants/muzi_base/` | Muzi Base board support, plus the MeshQuest build environments |
-| `tools/meshquest/` | Backup and screen-mirror web pages |
+| `web/` | The MeshQuest website (screen mirror and backup), published to GitHub Pages |
+| `tools/meshquest/` | The same web pages, for opening straight from your computer |
 | `test/meshquest-host/` | Tests that run the game on a computer (`./run_tests.sh`) |
 | `docs/meshcore-readme.md` | The original MeshCore README |
 

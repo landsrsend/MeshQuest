@@ -11,6 +11,15 @@ MeshCore companion, with Bluetooth to the phone app, while the game runs on its 
 
 > Not affiliated with MeshCore, Muzi Works, or any game it's compared to.
 
+<p>
+<img src="docs/screenshots/MeshQuest-00-home.png" alt="Home screen with a Veteran Ranger avatar" width="240">
+<img src="docs/screenshots/MeshQuest-04-bandit-fight.png" alt="Bandit arrow fight" width="240">
+<img src="docs/screenshots/MeshQuest-12-public-chat.png" alt="Public channel chat" width="240">
+</p>
+
+Screenshots come straight from the firmware. See more in [`docs/screenshots`](docs/screenshots/), and the full
+overview in **[docs/MeshQuest-brief.md](docs/MeshQuest-brief.md)**.
+
 ## What's in it
 
 - **Six classes:** Ranger, Rogue, Mage, Artificer, Paladin and Herald. Each has a +50% specialty, a stick-figure
